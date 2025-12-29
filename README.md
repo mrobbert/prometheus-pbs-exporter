@@ -1,6 +1,6 @@
-# Prometheus Slurm Exporter
+# Prometheus PBS Exporter
 
-Prometheus collector and exporter for metrics extracted from the [Slurm](https://slurm.schedmd.com/overview.html) resource scheduling system.
+Prometheus collector and exporter for metrics extracted from the [PBS](https://openpbs.org/) resource scheduling system.
 
 ## Exported Metrics
 
@@ -11,8 +11,8 @@ Prometheus collector and exporter for metrics extracted from the [Slurm](https:/
 * **Other**: CPUs which are unavailable for use at the moment.
 * **Total**: total number of CPUs.
 
-- [Information extracted from the SLURM **sinfo** command](https://slurm.schedmd.com/sinfo.html)
-- [Slurm CPU Management User and Administrator Guide](https://slurm.schedmd.com/cpu_management.html)
+- [Information extracted from the PBS **pbsnodes** command](https://openpbs.org/)
+- [PBS Documentation](https://openpbs.org/)
 
 ### State of the Nodes
 
@@ -29,7 +29,7 @@ Prometheus collector and exporter for metrics extracted from the [Slurm](https:/
 * **Mixed**: nodes which have some of their CPUs ALLOCATED while others are IDLE.
 * **Resv**: these nodes are in an advanced reservation and not generally available.
 
-[Information extracted from the SLURM **sinfo** command](https://slurm.schedmd.com/sinfo.html)
+[Information extracted from the PBS **pbsnodes** command](https://openpbs.org/)
 
 ### Status of the Jobs
 
@@ -46,30 +46,30 @@ Prometheus collector and exporter for metrics extracted from the [Slurm](https:/
 * **PREEMPTED**: Jobs terminated due to preemption.
 * **NODE_FAIL**: Jobs terminated due to failure of one or more allocated nodes.
 
-[Information extracted from the SLURM **squeue** command](https://slurm.schedmd.com/squeue.html)
+[Information extracted from the PBS **qstat** command](https://openpbs.org/)
 
 ### Scheduler Information
 
-* **Server Thread count**: The number of current active ``slurmctld`` threads. 
+* **Server Thread count**: The number of current active ``pbs_server`` threads. 
 * **Queue size**: The length of the scheduler queue.
-* **DBD Agent queue size**: The length of the message queue for _SlurmDBD_.
+* **DBD Agent queue size**: The length of the message queue for _PBS Accounting_.
 * **Last cycle**: Time in microseconds for last scheduling cycle.
 * **Mean cycle**: Mean of scheduling cycles since last reset.
 * **Cycles per minute**: Counter of scheduling executions per minute.
 * **(Backfill) Last cycle**: Time in microseconds of last backfilling cycle.
 * **(Backfill) Mean cycle**: Mean of backfilling scheduling cycles in microseconds since last reset.
 * **(Backfill) Depth mean**: Mean of processed jobs during backfilling scheduling cycles since last reset.
-* **(Backfill) Total Backfilled Jobs** (since last slurm start): number of jobs started thanks to backfilling since last Slurm start.
+* **(Backfill) Total Backfilled Jobs** (since last PBS start): number of jobs started thanks to backfilling since last PBS start.
 * **(Backfill) Total Backfilled Jobs** (since last stats cycle start): number of jobs started thanks to backfilling since last time stats where reset.
 * **(Backfill) Total backfilled heterogeneous Job components**: number of heterogeneous job components started thanks to backfilling since last Slurm start.
 
-[Information extracted from the SLURM **sdiag** command](https://slurm.schedmd.com/sdiag.html)
+[Information extracted from the PBS **qstat -B** command](https://openpbs.org/)
 
 *DBD Agent queue size*: it is particularly important to keep track of it, since an increasing number of messages
 counted with this parameter almost always indicates three issues:
-* the _SlurmDBD_ daemon is down; 
+* the _PBS Accounting_ daemon is down; 
 * the database is either down or unreachable;
-* the status of the Slurm accounting DB may be inconsistent (e.g. ``sreport`` missing data, weird utilization of the cluster, etc.).
+* the status of the PBS accounting DB may be inconsistent (e.g. ``tracejob`` missing data, weird utilization of the cluster, etc.).
 
 ## How to build an RPM package from the relases
 
@@ -102,8 +102,8 @@ yum install git golang-bin make
 
 2. Clone this repo and change into the source directory:
 ```bash
-git clone https://github.com/vpenso/prometheus-slurm-exporter.git
-cd prometheus-slurm-exporter
+git clone https://github.com/mrobbert/prometheus-pbs-exporter.git
+cd prometheus-pbs-exporter
 ```
 
 3. Build a module cache to host the necessary Golang dependencies using the [Go modules](https://blog.golang.org/using-go-modules):
@@ -192,7 +192,7 @@ go: finding github.com/prometheus/procfs v0.0.5
 go: finding github.com/matttproud/golang_protobuf_extensions v1.0.1
 ```
 
-5. Run the test ( **optional** ): if Slurm command line tools (``sinfo``, ``squeue``, etc.) are not available the test will fail!
+5. Run the test ( **optional** ): if PBS command line tools (``pbsnodes``, ``qstat``, etc.) are not available the test will fail!
 ```bash
 GOPATH=/tmp/gopath-for-cache make test
 === RUN   TestCPUsMetrics
@@ -220,7 +220,7 @@ GOPATH=/tmp/gopath-for-cache make test
 --- PASS: TestSchedulerGetMetrics (0.03s)
     scheduler_test.go:33: &{threads:3 queue_size:0 last_cycle:20982 mean_cycle:32874 cycle_per_minute:23 backfill_last_cycle:991389 backfill_mean_cycle:1.7385e+06 backfill_depth_mean:11320}
 PASS
-ok      github.com/vpenso/prometheus-slurm-exporter     0.495s
+ok      github.com/mrobbert/prometheus-pbs-exporter     0.495s
 ```
 
 ## Command line options

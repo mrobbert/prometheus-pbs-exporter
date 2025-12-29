@@ -1,4 +1,4 @@
-module github.com/vpenso/prometheus-slurm-exporter
+module github.com/mrobbert/prometheus-pbs-exporter
 
 go 1.14
 

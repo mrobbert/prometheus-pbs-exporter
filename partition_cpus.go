@@ -83,7 +83,7 @@ func ParsePartitionCPUs(input string, ignore []string) *PartitionCPUMetrics {
 func PartitionCPUsData(logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sinfo", "-a", "-h", "-o", "%R,%C")
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-a", "-h", "-o", "%R,%C")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

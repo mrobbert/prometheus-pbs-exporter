@@ -18,7 +18,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"os/exec"
 	"regexp"
 	"sort"
@@ -91,74 +90,50 @@ func ParseNodesMetrics(input string) *NodesMetrics {
 	allFeatures := []string{}
 	lines := strings.Split(input, "\n")
 
-	// Sort and remove all the duplicates from the 'sinfo' output
+	// Sort and remove all the duplicates from the 'pbsnodes' output
 	sort.Strings(lines)
 	lines_uniq := RemoveDuplicates(lines)
 
+	var currentNode string
+	var currentState string
+	var currentProperties string
+	var currentReason string
+
 	for _, line := range lines_uniq {
-		if strings.Contains(line, "|") {
-			items := strings.Split(line, "|")
-			if len(items) != 4 {
-				continue
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if !strings.HasPrefix(line, "     ") {  // Node name doesn't start with spaces
+			// New node
+			if currentNode != "" {
+				// Process previous node
+				processNode(&nm, currentNode, currentState, currentProperties, currentReason, ignoreFeatures, nodeState, nodeDown, nodeDownReason, nodeFeatures, &allFeatures)
 			}
-			node := items[0]
-			state := items[1]
-			features := strings.Split(strings.TrimSpace(items[2]), ",")
-			reason := strings.TrimSpace(items[3])
-			keepFeatures := []string{}
-			nodeState[node] = strings.Trim(state, "*")
-			alloc := regexp.MustCompile(`^alloc`)
-			comp := regexp.MustCompile(`^comp`)
-			down := regexp.MustCompile(`^down`)
-			drain := regexp.MustCompile(`^drain`)
-			fail := regexp.MustCompile(`^fail`)
-			err := regexp.MustCompile(`^err`)
-			idle := regexp.MustCompile(`^idle`)
-			maint := regexp.MustCompile(`^maint`)
-			mix := regexp.MustCompile(`^mix`)
-			resv := regexp.MustCompile(`^res`)
-			unknown := regexp.MustCompile(`^unknown`)
-			nm.total++
-			switch {
-			case alloc.MatchString(state) == true:
-				nm.alloc++
-			case comp.MatchString(state) == true:
-				nm.comp++
-			case down.MatchString(state) == true:
-				nm.down++
-			case drain.MatchString(state) == true:
-				nm.drain++
-			case fail.MatchString(state) == true:
-				nm.fail++
-			case err.MatchString(state) == true:
-				nm.err++
-			case idle.MatchString(state) == true:
-				nm.idle++
-			case maint.MatchString(state) == true:
-				nm.maint++
-			case mix.MatchString(state) == true:
-				nm.mix++
-			case resv.MatchString(state) == true:
-				nm.resv++
-			case unknown.MatchString(state):
-				nm.unknown++
-			}
-			if strings.HasSuffix(state, "*") || down.MatchString(state) || drain.MatchString(state) || fail.MatchString(state) {
-				nodeDown[node] = 1
-			} else {
-				nodeDown[node] = 0
-			}
-			nodeDownReason[node] = reason
-			for _, feature := range features {
-				if !ignoreFeatures.MatchString(feature) {
-					keepFeatures = append(keepFeatures, feature)
-					if !sliceContains(allFeatures, feature) {
-						allFeatures = append(allFeatures, feature)
-					}
+			currentNode = line
+			currentState = ""
+			currentProperties = ""
+			currentReason = ""
+		} else {
+			// Parse key = value
+			if strings.Contains(line, " = ") {
+				parts := strings.SplitN(line, " = ", 2)
+				key := strings.TrimSpace(parts[0])
+				value := strings.TrimSpace(parts[1])
+				switch key {
+				case "state":
+					currentState = value
+				case "properties":
+					currentProperties = value
+				case "comment":
+					currentReason = value
 				}
 			}
-			nodeFeatures[node] = strings.Join(keepFeatures, ",")
 		}
+	}
+	// Process last node
+	if currentNode != "" {
+		processNode(&nm, currentNode, currentState, currentProperties, currentReason, ignoreFeatures, nodeState, nodeDown, nodeDownReason, nodeFeatures, &allFeatures)
 	}
 	nm.nodeState = nodeState
 	nm.nodeDown = nodeDown
@@ -168,26 +143,78 @@ func ParseNodesMetrics(input string) *NodesMetrics {
 	return &nm
 }
 
-// Execute the sinfo command and return its output
+func processNode(nm *NodesMetrics, node, state, properties, reason string, ignoreFeatures *regexp.Regexp, nodeState map[string]string, nodeDown map[string]float64, nodeDownReason map[string]string, nodeFeatures map[string]string, allFeatures *[]string) {
+	features := strings.Split(properties, ",")
+	keepFeatures := []string{}
+	for _, f := range features {
+		f = strings.TrimSpace(f)
+		if f != "" && !ignoreFeatures.MatchString(f) {
+			keepFeatures = append(keepFeatures, f)
+			if !sliceContains(*allFeatures, f) {
+				*allFeatures = append(*allFeatures, f)
+			}
+		}
+	}
+	nodeFeatures[node] = strings.Join(keepFeatures, ",")
+	nodeState[node] = state
+
+	// Map PBS states to counts
+	// PBS states: free, offline, down, unknown, job-exclusive, job-sharing, busy, reserve, time-shared
+	alloc := regexp.MustCompile(`^(job-exclusive|busy)`)
+	comp := regexp.MustCompile(`^completing`) // PBS may not have completing
+	down := regexp.MustCompile(`^down`)
+	drain := regexp.MustCompile(`^offline`)
+	fail := regexp.MustCompile(`^unknown`)
+	err := regexp.MustCompile(`^error`) // not sure
+	idle := regexp.MustCompile(`^free`)
+	maint := regexp.MustCompile(`^maintenance`) // not sure
+	mix := regexp.MustCompile(`^(job-sharing|time-shared)`)
+	resv := regexp.MustCompile(`^reserve`)
+
+	nm.total++
+	switch {
+	case alloc.MatchString(state):
+		nm.alloc++
+	case comp.MatchString(state):
+		nm.comp++
+	case down.MatchString(state):
+		nm.down++
+		nodeDown[node] = 1
+		nodeDownReason[node] = reason
+	case drain.MatchString(state):
+		nm.drain++
+	case fail.MatchString(state):
+		nm.fail++
+	case err.MatchString(state):
+		nm.err++
+	case idle.MatchString(state):
+		nm.idle++
+	case maint.MatchString(state):
+		nm.maint++
+	case mix.MatchString(state):
+		nm.mix++
+	case resv.MatchString(state):
+		nm.resv++
+	default:
+		nm.unknown++
+	}
+}
+
+// Execute the pbsnodes command and return its output
 func NodesData(logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
-	format := "%N|%T|%f|"
 	defer cancel()
-	if *nodeReasonLength != 0 {
-		reasonFormat := fmt.Sprintf("%%%dE", *nodeReasonLength)
-		format = format + reasonFormat
-	}
-	cmd := exec.CommandContext(ctx, "sinfo", "-a", "-h", "-N", "-o", format)
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-a")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err := cmd.Run()
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
-			level.Error(logger).Log("msg", "Timeout executing sinfo")
+			level.Error(logger).Log("msg", "Timeout executing pbsnodes")
 			return "", ctx.Err()
 		} else {
-			level.Error(logger).Log("msg", "Error executing sinfo", "err", stderr.String(), "out", stdout.String())
+			level.Error(logger).Log("msg", "Error executing pbsnodes", "err", stderr.String(), "out", stdout.String())
 			return "", err
 		}
 	}
@@ -203,22 +230,22 @@ func NodesData(logger log.Logger) (string, error) {
 
 func NewNodesCollector(logger log.Logger) *NodesCollector {
 	return &NodesCollector{
-		alloc:        prometheus.NewDesc("slurm_nodes_alloc", "Allocated nodes", nil, nil),
-		comp:         prometheus.NewDesc("slurm_nodes_comp", "Completing nodes", nil, nil),
-		down:         prometheus.NewDesc("slurm_nodes_down", "Down nodes", nil, nil),
-		drain:        prometheus.NewDesc("slurm_nodes_drain", "Drain nodes", nil, nil),
-		err:          prometheus.NewDesc("slurm_nodes_err", "Error nodes", nil, nil),
-		fail:         prometheus.NewDesc("slurm_nodes_fail", "Fail nodes", nil, nil),
-		idle:         prometheus.NewDesc("slurm_nodes_idle", "Idle nodes", nil, nil),
-		maint:        prometheus.NewDesc("slurm_nodes_maint", "Maint nodes", nil, nil),
-		mix:          prometheus.NewDesc("slurm_nodes_mix", "Mix nodes", nil, nil),
-		resv:         prometheus.NewDesc("slurm_nodes_resv", "Reserved nodes", nil, nil),
-		unknown:      prometheus.NewDesc("slurm_nodes_unknown", "Unknown state nodes", nil, nil),
-		total:        prometheus.NewDesc("slurm_nodes_total", "Total nodes", nil, nil),
-		nodeState:    prometheus.NewDesc("slurm_node_state_info", "Node state", []string{"node", "state"}, nil),
-		nodeDown:     prometheus.NewDesc("slurm_node_down", "Indicates if a node is down, 1=down 0=not down", []string{"node", "reason"}, nil),
-		nodeFeatures: prometheus.NewDesc("slurm_node_features_info", "Node features", []string{"node", "features"}, nil),
-		feature:      prometheus.NewDesc("slurm_node_feature", "Node feature", []string{"feature"}, nil),
+		alloc:        prometheus.NewDesc("pbs_nodes_alloc", "Allocated nodes", nil, nil),
+		comp:         prometheus.NewDesc("pbs_nodes_comp", "Completing nodes", nil, nil),
+		down:         prometheus.NewDesc("pbs_nodes_down", "Down nodes", nil, nil),
+		drain:        prometheus.NewDesc("pbs_nodes_drain", "Drain nodes", nil, nil),
+		err:          prometheus.NewDesc("pbs_nodes_err", "Error nodes", nil, nil),
+		fail:        prometheus.NewDesc("pbs_nodes_fail", "Fail nodes", nil, nil),
+		idle:         prometheus.NewDesc("pbs_nodes_idle", "Idle nodes", nil, nil),
+		maint:        prometheus.NewDesc("pbs_nodes_maint", "Maint nodes", nil, nil),
+		mix:          prometheus.NewDesc("pbs_nodes_mix", "Mix nodes", nil, nil),
+		resv:         prometheus.NewDesc("pbs_nodes_resv", "Reserved nodes", nil, nil),
+		unknown:      prometheus.NewDesc("pbs_nodes_unknown", "Unknown state nodes", nil, nil),
+		total:        prometheus.NewDesc("pbs_nodes_total", "Total nodes", nil, nil),
+		nodeState:    prometheus.NewDesc("pbs_node_state_info", "Node state", []string{"node", "state"}, nil),
+		nodeDown:     prometheus.NewDesc("pbs_node_down", "Indicates if a node is down, 1=down 0=not down", []string{"node", "reason"}, nil),
+		nodeFeatures: prometheus.NewDesc("pbs_node_features_info", "Node features", []string{"node", "features"}, nil),
+		feature:      prometheus.NewDesc("pbs_node_feature", "Node feature", []string{"feature"}, nil),
 		logger:       log.With(logger, "collector", "nodes"),
 	}
 }

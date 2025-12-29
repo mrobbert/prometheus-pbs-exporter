@@ -231,7 +231,7 @@ func ParsePartitionJobs(input string, pm *PartitionJobsMetrics, ignore []string,
 func PartitionJobData(logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "squeue", "-a", "-r", "-h", "-P", "-o", "%i|%T|%r|%P|%V", "--states=all")
+	cmd := exec.CommandContext(ctx, "qstat", "-a", "-r", "-h", "-P", "-o", "%i|%T|%r|%P|%V", "--states=all")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

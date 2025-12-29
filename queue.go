@@ -98,21 +98,21 @@ func ParseQueueMetrics(input string) *QueueMetrics {
 	return &qm
 }
 
-// Execute the squeue command and return its output
+// Execute the qstat command and return its output
 func QueueData(logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "squeue", "-a", "-r", "-h", "-o %A,%T,%r", "--states=all")
+	cmd := exec.CommandContext(ctx, "qstat", "-a", "-r", "-h", "-o %A,%T,%r", "--states=all")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err := cmd.Run()
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
-			level.Error(logger).Log("msg", "Timeout executing squeue")
+			level.Error(logger).Log("msg", "Timeout executing qstat")
 			return "", ctx.Err()
 		} else {
-			level.Error(logger).Log("msg", "Error executing squeue", "err", stderr.String(), "out", stdout.String())
+			level.Error(logger).Log("msg", "Error executing qstat", "err", stderr.String(), "out", stdout.String())
 			return "", err
 		}
 	}
@@ -127,20 +127,20 @@ func QueueData(logger log.Logger) (string, error) {
 
 func NewQueueCollector(logger log.Logger) *QueueCollector {
 	return &QueueCollector{
-		total:           prometheus.NewDesc("slurm_queue_total", "Total jobs in queue", nil, nil),
-		pending:         prometheus.NewDesc("slurm_queue_pending", "Pending jobs in queue", nil, nil),
-		pending_dep:     prometheus.NewDesc("slurm_queue_pending_dependency", "Pending jobs because of dependency in queue", nil, nil),
-		pending_reasons: prometheus.NewDesc("slurm_queue_pending_reason_count", "Count of reasons for pending jobs", []string{"reason"}, nil),
-		running:         prometheus.NewDesc("slurm_queue_running", "Running jobs in the cluster", nil, nil),
-		suspended:       prometheus.NewDesc("slurm_queue_suspended", "Suspended jobs in the cluster", nil, nil),
-		cancelled:       prometheus.NewDesc("slurm_queue_cancelled", "Cancelled jobs in the cluster", nil, nil),
-		completing:      prometheus.NewDesc("slurm_queue_completing", "Completing jobs in the cluster", nil, nil),
-		completed:       prometheus.NewDesc("slurm_queue_completed", "Completed jobs in the cluster", nil, nil),
-		configuring:     prometheus.NewDesc("slurm_queue_configuring", "Configuring jobs in the cluster", nil, nil),
-		failed:          prometheus.NewDesc("slurm_queue_failed", "Number of failed jobs", nil, nil),
-		timeout:         prometheus.NewDesc("slurm_queue_timeout", "Jobs stopped by timeout", nil, nil),
-		preempted:       prometheus.NewDesc("slurm_queue_preempted", "Number of preempted jobs", nil, nil),
-		node_fail:       prometheus.NewDesc("slurm_queue_node_fail", "Number of jobs stopped due to node fail", nil, nil),
+		total:           prometheus.NewDesc("pbs_queue_total", "Total jobs in queue", nil, nil),
+		pending:         prometheus.NewDesc("pbs_queue_pending", "Pending jobs in queue", nil, nil),
+		pending_dep:     prometheus.NewDesc("pbs_queue_pending_dependency", "Pending jobs because of dependency in queue", nil, nil),
+		pending_reasons: prometheus.NewDesc("pbs_queue_pending_reason_count", "Count of reasons for pending jobs", []string{"reason"}, nil),
+		running:         prometheus.NewDesc("pbs_queue_running", "Running jobs in the cluster", nil, nil),
+		suspended:       prometheus.NewDesc("pbs_queue_suspended", "Suspended jobs in the cluster", nil, nil),
+		cancelled:       prometheus.NewDesc("pbs_queue_cancelled", "Cancelled jobs in the cluster", nil, nil),
+		completing:      prometheus.NewDesc("pbs_queue_completing", "Completing jobs in the cluster", nil, nil),
+		completed:       prometheus.NewDesc("pbs_queue_completed", "Completed jobs in the cluster", nil, nil),
+		configuring:     prometheus.NewDesc("pbs_queue_configuring", "Configuring jobs in the cluster", nil, nil),
+		failed:          prometheus.NewDesc("pbs_queue_failed", "Number of failed jobs", nil, nil),
+		timeout:         prometheus.NewDesc("pbs_queue_timeout", "Jobs stopped by timeout", nil, nil),
+		preempted:       prometheus.NewDesc("pbs_queue_preempted", "Number of preempted jobs", nil, nil),
+		node_fail:       prometheus.NewDesc("pbs_queue_node_fail", "Number of jobs stopped due to node fail", nil, nil),
 		logger:          log.With(logger, "collector", "queue"),
 	}
 }

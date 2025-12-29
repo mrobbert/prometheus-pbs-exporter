@@ -73,7 +73,7 @@ type SchedulerMetrics struct {
 func SchedulerData(logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sdiag")
+	cmd := exec.CommandContext(ctx, "qstat", "-B")
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -431,7 +431,7 @@ func NewSchedulerCollector(logger log.Logger) *SchedulerCollector {
 			nil,
 			nil),
 		dbd_queue_size: prometheus.NewDesc(
-			"slurm_scheduler_dbd_queue_size",
+			"pbs_scheduler_dbd_queue_size",
 			"Information provided by the Slurm sdiag command, length of the DBD agent queue",
 			nil,
 			nil),

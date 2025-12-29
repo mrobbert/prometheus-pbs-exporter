@@ -110,7 +110,7 @@ func GPUsData(longestGRES int, logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
 	format := fmt.Sprintf("--Format=nodehost,gres:%d,gresused:%d", longestGRES, longestGRES)
-	cmd := exec.CommandContext(ctx, "sinfo", "-a", "-h", "--Node", format)
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-a", "-h", "--Node", format)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -129,9 +129,9 @@ func GPUsData(longestGRES int, logger log.Logger) (string, error) {
 
 func NewGPUsCollector(longestGRES int, logger log.Logger) *GPUsCollector {
 	return &GPUsCollector{
-		alloc:       prometheus.NewDesc("slurm_gpus_alloc", "Allocated GPUs", nil, nil),
-		idle:        prometheus.NewDesc("slurm_gpus_idle", "Idle GPUs", nil, nil),
-		total:       prometheus.NewDesc("slurm_gpus_total", "Total GPUs", nil, nil),
+		alloc:       prometheus.NewDesc("pbs_gpus_alloc", "Allocated GPUs", nil, nil),
+		idle:        prometheus.NewDesc("pbs_gpus_idle", "Idle GPUs", nil, nil),
+		total:       prometheus.NewDesc("pbs_gpus_total", "Total GPUs", nil, nil),
 		longestGRES: longestGRES,
 		logger:      log.With(logger, "collector", "gpus"),
 	}

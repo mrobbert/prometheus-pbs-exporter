@@ -79,7 +79,7 @@ func PartitionGPUsData(longestGRES int, logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
 	format := fmt.Sprintf("--Format=partitionname:50,gres:%d,gresused:%d", longestGRES, longestGRES)
-	cmd := exec.CommandContext(ctx, "sinfo", "-a", "-h", "--Node", format)
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-a", "-h", "--Node", format)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

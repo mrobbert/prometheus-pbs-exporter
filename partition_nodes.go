@@ -174,7 +174,7 @@ func ParsePartitionNodes(input string, pm *PartitionNodeMetrics, ignore []string
 func PartitionNodesData(logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sinfo", "-a", "-h", "-N", "-o", "%R,%T")
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-a", "-h", "-N", "-o", "%R,%T")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

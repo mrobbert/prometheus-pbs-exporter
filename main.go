@@ -39,10 +39,12 @@ func metricsHandler(logger log.Logger) http.HandlerFunc {
 		longestGRES := LongestGRES(logger)
 		registry := prometheus.NewRegistry()
 		// Metrics have to be registered to be exposed
+		/* TODO
 		registry.MustRegister(NewSchedulerCollector(logger)) // from scheduler.go
 		if *slurmdbEnable {
 			registry.MustRegister(NewSlurmdbdCollector(logger)) // from slurmdbd.go
 		}
+		*/
 		registry.MustRegister(NewQueueCollector(logger))             // from queue.go
 		registry.MustRegister(NewNodesCollector(logger))             // from nodes.go
 		registry.MustRegister(NewCPUsCollector(logger))              // from cpus.go
@@ -55,7 +57,7 @@ func metricsHandler(logger log.Logger) http.HandlerFunc {
 			registry.MustRegister(NewPartitionJobsCollector(partitions, ignoreParts, logger))  // from partition_jobs.go
 			registry.MustRegister(NewPartitionNodesCollector(partitions, ignoreParts, logger)) // from partition_jobs.go
 		}
-		registry.MustRegister(NewLicenseCollector(logger)) // from license.go
+		// registry.MustRegister(NewLicenseCollector(logger)) // from license.go
 
 		gatherers := prometheus.Gatherers{registry, prometheus.DefaultGatherer}
 		h := promhttp.HandlerFor(gatherers, promhttp.HandlerOpts{})
@@ -72,9 +74,9 @@ var (
 		"Enable the partition collector").Default("false").Bool()
 	ignorePartitions = kingpin.Flag("collector.partition.ignore",
 		"Comma separated list of partitions to ignore").Default("").String()
-	collectError = prometheus.NewDesc("slurm_exporter_collect_error",
+	collectError = prometheus.NewDesc("pbs_exporter_collect_error",
 		"Indicates if an error has occurred during collection", []string{"collector"}, nil)
-	collecTimeout = prometheus.NewDesc("slurm_exporter_collect_timeout",
+	collecTimeout = prometheus.NewDesc("pbs_exporter_collect_timeout",
 		"Indicates the collector timed out", []string{"collector"}, nil)
 )
 

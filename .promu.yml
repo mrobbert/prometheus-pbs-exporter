@@ -2,10 +2,10 @@ go:
   version: 1.14
   cgo: false
 repository:
-    path: github.com/vpenso/prometheus-slurm-exporter
+    path: github.com/mrobbert/prometheus-pbs-exporter
 build:
     binaries:
-        - name: prometheus-slurm-exporter
+        - name: prometheus-pbs-exporter
           path: .
     flags: -a -tags netgo
     ldflags: |

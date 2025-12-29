@@ -33,7 +33,7 @@ func LongestGRES(logger log.Logger) int {
 	longest := 50
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sinfo", "-o", "%G")
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-o", "%G")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -61,7 +61,7 @@ func Partitions(logger log.Logger) []string {
 	partitions := []string{}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sinfo", "-o", "%R")
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-o", "%R")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

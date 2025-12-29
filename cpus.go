@@ -45,31 +45,72 @@ func CPUsGetMetrics(logger log.Logger) (*CPUsMetrics, error) {
 
 func ParseCPUsMetrics(input string) *CPUsMetrics {
 	var cm CPUsMetrics
-	if strings.Contains(input, "/") {
-		splitted := strings.Split(strings.TrimSpace(string(input)), "/")
-		cm.alloc, _ = strconv.ParseFloat(splitted[0], 64)
-		cm.idle, _ = strconv.ParseFloat(splitted[1], 64)
-		cm.other, _ = strconv.ParseFloat(splitted[2], 64)
-		cm.total, _ = strconv.ParseFloat(splitted[3], 64)
+	lines := strings.Split(input, "\n")
+	var currentNode string
+	var currentState string
+	var currentNp int
+
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if !strings.HasPrefix(line, "     ") {
+			// New node
+			if currentNode != "" {
+				// Process previous node
+				cm.total += float64(currentNp)
+				if currentState == "free" {
+					cm.idle += float64(currentNp)
+				} else {
+					cm.alloc += float64(currentNp)
+				}
+			}
+			currentNode = line
+			currentState = ""
+			currentNp = 0
+		} else {
+			// Parse key = value
+			if strings.Contains(line, " = ") {
+				parts := strings.SplitN(line, " = ", 2)
+				key := strings.TrimSpace(parts[0])
+				value := strings.TrimSpace(parts[1])
+				switch key {
+				case "state":
+					currentState = value
+				case "np":
+					currentNp, _ = strconv.Atoi(value)
+				}
+			}
+		}
+	}
+	// Process last node
+	if currentNode != "" {
+		cm.total += float64(currentNp)
+		if currentState == "free" {
+			cm.idle += float64(currentNp)
+		} else {
+			cm.alloc += float64(currentNp)
+		}
 	}
 	return &cm
 }
 
-// Execute the sinfo command and return its output
+// Execute the pbsnodes command and return its output
 func CPUsData(logger log.Logger) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sinfo", "-a", "-h", "-o %C")
+	cmd := exec.CommandContext(ctx, "pbsnodes", "-a")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err := cmd.Run()
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
-			level.Error(logger).Log("msg", "Timeout executing sinfo")
+			level.Error(logger).Log("msg", "Timeout executing pbsnodes")
 			return "", ctx.Err()
 		} else {
-			level.Error(logger).Log("msg", "Error executing sinfo", "err", stderr.String(), "out", stdout.String())
+			level.Error(logger).Log("msg", "Error executing pbsnodes", "err", stderr.String(), "out", stdout.String())
 			return "", err
 		}
 	}
@@ -84,10 +125,10 @@ func CPUsData(logger log.Logger) (string, error) {
 
 func NewCPUsCollector(logger log.Logger) *CPUsCollector {
 	return &CPUsCollector{
-		alloc:  prometheus.NewDesc("slurm_cpus_alloc", "Allocated CPUs", nil, nil),
-		idle:   prometheus.NewDesc("slurm_cpus_idle", "Idle CPUs", nil, nil),
-		other:  prometheus.NewDesc("slurm_cpus_other", "Mix CPUs", nil, nil),
-		total:  prometheus.NewDesc("slurm_cpus_total", "Total CPUs", nil, nil),
+		alloc:  prometheus.NewDesc("pbs_cpus_alloc", "Allocated CPUs", nil, nil),
+		idle:   prometheus.NewDesc("pbs_cpus_idle", "Idle CPUs", nil, nil),
+		other:  prometheus.NewDesc("pbs_cpus_other", "Mix CPUs", nil, nil),
+		total:  prometheus.NewDesc("pbs_cpus_total", "Total CPUs", nil, nil),
 		logger: log.With(logger, "collector", "cpus"),
 	}
 }

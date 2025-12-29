@@ -67,8 +67,8 @@ func SlurmdbdData(logger log.Logger) (string, error) {
 		sacctmgr_name = "sudo"
 		sacctmgr_args = []string{"sacctmgr", "show", "stats"}
 	} else {
-		sacctmgr_name = "sacctmgr"
-		sacctmgr_args = []string{"show", "stats"}
+		sacctmgr_name = "qstat"
+		sacctmgr_args = []string{"-B"}
 	}
 	cmd := exec.CommandContext(ctx, sacctmgr_name, sacctmgr_args...)
 	var stdout bytes.Buffer
@@ -268,62 +268,62 @@ func NewSlurmdbdCollector(logger log.Logger) *SlurmdbdCollector {
 	user_rpc_stats_labels := []string{"user"}
 	return &SlurmdbdCollector{
 		internal_rollup_last_cycle: prometheus.NewDesc(
-			"slurm_dbd_internal_rollup_last_cycle",
+			"pbs_dbd_internal_rollup_last_cycle",
 			"Information provided by the Slurm sacctmgr show stats command, internal db rollup last cycle (microseconds)",
 			nil,
 			nil),
 		internal_rollup_mean_cycle: prometheus.NewDesc(
-			"slurm_dbd_internal_rollup_mean_cycle",
+			"pbs_dbd_internal_rollup_mean_cycle",
 			"Information provided by the Slurm sacctmgr show stats command, internal db rollup mean cycle (microseconds)",
 			nil,
 			nil),
 		cluster_rollup_hour_last_cycle: prometheus.NewDesc(
-			"slurm_dbd_cluster_rollup_hour_last_cycle",
+			"pbs_dbd_cluster_rollup_hour_last_cycle",
 			"Information provided by the Slurm sacctmgr show stats command, cluster db hour rollup last cycle (microseconds)",
 			cluster_rollup_labels,
 			nil),
 		cluster_rollup_hour_mean_cycle: prometheus.NewDesc(
-			"slurm_dbd_cluster_rollup_hour_mean_cycle",
+			"pbs_dbd_cluster_rollup_hour_mean_cycle",
 			"Information provided by the Slurm sacctmgr show stats command, cluster db hour rollup mean cycle (microseconds)",
 			cluster_rollup_labels,
 			nil),
 		cluster_rollup_day_last_cycle: prometheus.NewDesc(
-			"slurm_dbd_cluster_rollup_day_last_cycle",
+			"pbs_dbd_cluster_rollup_day_last_cycle",
 			"Information provided by the Slurm sacctmgr show stats command, cluster db day rollup last cycle (microseconds)",
 			cluster_rollup_labels,
 			nil),
 		cluster_rollup_day_mean_cycle: prometheus.NewDesc(
-			"slurm_dbd_cluster_rollup_day_mean_cycle",
+			"pbs_dbd_cluster_rollup_day_mean_cycle",
 			"Information provided by the Slurm sacctmgr show stats command, cluster db day rollup mean cycle (microseconds)",
 			cluster_rollup_labels,
 			nil),
 		rpc_stats_count: prometheus.NewDesc(
-			"slurm_dbd_rpc_stats_count",
+			"pbs_dbd_rpc_stats_count",
 			"Information provided by the Slurm sacctmgr show stats command, rpc count statistic",
 			rpc_stats_labels,
 			nil),
 		rpc_stats_avg_time: prometheus.NewDesc(
-			"slurm_dbd_rpc_stats_avg_time",
+			"pbs_dbd_rpc_stats_avg_time",
 			"Information provided by the Slurm sacctmgr show stats command, rpc average time statistic in microseconds",
 			rpc_stats_labels,
 			nil),
 		rpc_stats_total_time: prometheus.NewDesc(
-			"slurm_dbd_rpc_stats_total_time",
+			"pbs_dbd_rpc_stats_total_time",
 			"Information provided by the Slurm sacctmgr show stats command, rpc total time statistic in microseconds",
 			rpc_stats_labels,
 			nil),
 		user_rpc_stats_count: prometheus.NewDesc(
-			"slurm_dbd_user_rpc_stats",
+			"pbs_dbd_user_rpc_stats",
 			"Information provided by the Slurm sacctmgr show stats command, rpc count statistic per user",
 			user_rpc_stats_labels,
 			nil),
 		user_rpc_stats_avg_time: prometheus.NewDesc(
-			"slurm_dbd_user_rpc_stats_avg_time",
+			"pbs_dbd_user_rpc_stats_avg_time",
 			"Information provided by the Slurm sacctmgr show stats command, rpc average time statistic per user in microseconds",
 			user_rpc_stats_labels,
 			nil),
 		user_rpc_stats_total_time: prometheus.NewDesc(
-			"slurm_dbd_user_rpc_stats_total_time",
+			"pbs_dbd_user_rpc_stats_total_time",
 			"Information provided by the Slurm sacctmgr show stats command, rpc total time statistic per user in microseconds",
 			user_rpc_stats_labels,
 			nil),

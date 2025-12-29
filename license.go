@@ -16,6 +16,8 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>. */
 
+/* Not Implemented for PBS yet */
+
 package main
 
 import (
@@ -97,7 +99,7 @@ func LicenseData(logger log.Logger) (string, error) {
 	level.Debug(logger).Log("msg", "Query license data")
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*collectorTimeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "scontrol", "show", "license", "-o")
+	cmd := exec.CommandContext(ctx, "qstat", "-B")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -116,9 +118,9 @@ func LicenseData(logger log.Logger) (string, error) {
 
 func NewLicenseCollector(logger log.Logger) *LicenseCollector {
 	return &LicenseCollector{
-		total:  prometheus.NewDesc("slurm_license_total", "Total licenses", []string{"name"}, nil),
-		used:   prometheus.NewDesc("slurm_license_used", "Used licenses", []string{"name"}, nil),
-		free:   prometheus.NewDesc("slurm_license_free", "Free licenses", []string{"name"}, nil),
+		total:  prometheus.NewDesc("pbs_license_total", "Total licenses", []string{"name"}, nil),
+		used:   prometheus.NewDesc("pbs_license_used", "Used licenses", []string{"name"}, nil),
+		free:   prometheus.NewDesc("pbs_license_free", "Free licenses", []string{"name"}, nil),
 		logger: log.With(logger, "collector", "license"),
 	}
 }
